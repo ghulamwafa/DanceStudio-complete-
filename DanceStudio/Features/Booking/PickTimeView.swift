@@ -1,70 +1,129 @@
+// DanceStudio/Features/Booking/PickTimeView.swift
+
 import SwiftUI
 
 struct PickTimeView: View {
-    let classId: Int
-    let classTitle: String
+    let danceClass: DanceClass
 
-    @State private var slots: [TimeSlot] = []
-    @State private var selected: TimeSlot?
+    @ObservedObject private var session = SessionStore.shared
+    @ObservedObject private var bookingStore = BookingStore.shared
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var selectedDate = Date()
+    @State private var selectedSlot: String? = nil
 
     @State private var showAlert = false
+    @State private var alertMessage = ""
 
-    @Environment(\.dismiss) private var dismiss
-    @ObservedObject private var store = BookingStore.shared
-    @ObservedObject private var router = TabRouter.shared
+    // ✅ Fixed time slots (you can replace later with TimeSlotStore if you want)
+    private let slotOptions = ["10:00", "12:00", "14:00", "16:00", "18:00", "20:00"]
 
     var body: some View {
-        VStack(spacing: 12) {
+        Form {
 
-            List {
-                Section("Available Times") {
-                    ForEach(slots.filter { $0.isAvailable }) { slot in
-                        HStack {
-                            Text(slot.dateTime)
-                            Spacer()
-                            if selected?.id == slot.id {
-                                Image(systemName: "checkmark.circle.fill")
+            // CLASS INFO
+            Section("Class") {
+                Text(danceClass.title).font(.headline)
+                Text("Instructor: \(danceClass.instructorName)").font(.subheadline)
+                Text("Location: \(danceClass.location)").font(.subheadline)
+                Text("Level: \(danceClass.level)").font(.subheadline)
+                Text("Price: \(danceClass.price) KZT").font(.subheadline)
+            }
+
+            // DATE
+            Section("Select date") {
+                DatePicker("Date", selection: $selectedDate, displayedComponents: [.date])
+            }
+
+            // TIME SLOT
+            Section("Select time slot") {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(slotOptions, id: \.self) { slot in
+                            Button {
+                                selectedSlot = slot
+                            } label: {
+                                Text(slot)
+                                    .font(.caption)
+                                    .padding(.vertical, 8)
+                                    .padding(.horizontal, 14)
+                                    .background(selectedSlot == slot ? Color.orange : Color.gray.opacity(0.2))
+                                    .foregroundColor(selectedSlot == slot ? .white : .primary)
+                                    .clipShape(Capsule())
                             }
                         }
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            selected = slot
-                        }
                     }
+                    .padding(.vertical, 4)
+                }
+
+                if selectedSlot == nil {
+                    Text("Please select one time slot.")
+                        .font(.caption)
+                        .foregroundColor(.red)
                 }
             }
 
-            Button {
-                if let selected {
-                    store.addBooking(classId: classId, classTitle: classTitle, dateTime: selected.dateTime)
-                    showAlert = true
+            // ✅ CONFIRM (NO PAYMENT, NO WHATSAPP)
+            Section("Confirm") {
+                Button {
+                    confirmBooking()
+                } label: {
+                    Text("Confirm Booking")
+                        .frame(maxWidth: .infinity, alignment: .center)
                 }
-            } label: {
-                Text("Confirm Booking")
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(selected == nil ? .gray : .blue)
-                    .foregroundStyle(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                .disabled(selectedSlot == nil)
             }
-            .disabled(selected == nil)
-            .padding()
+
+            Section {
+                Text("After you confirm, your booking will be sent to the Admin Panel as PENDING. Admin will confirm or reject it.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
         }
-        .navigationTitle("Choose Time")
+        .navigationTitle("Pick Time")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            slots = MockSlots.slots(for: classId)
-        }
-        .alert("Booking Confirmed ✅", isPresented: $showAlert) {
-            Button("Go to Bookings") {
-                dismiss()
-                router.selectedTab = 1
-            }
-            Button("OK") {
-                dismiss()
-            }
+        .alert("Done", isPresented: $showAlert) {
+            Button("OK") { dismiss() }
         } message: {
-            Text("You booked \(classTitle).")
+            Text(alertMessage)
         }
+    }
+
+    // MARK: - Logic (NO WhatsApp)
+
+    private func confirmBooking() {
+        guard let slot = selectedSlot else { return }
+
+        // Build date string
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .none
+        let datePart = formatter.string(from: selectedDate)
+        let dateTimeString = "\(datePart) at \(slot)"
+
+        // Student email (or Guest)
+        let studentEmail = session.email?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let studentText = (studentEmail?.isEmpty == false) ? studentEmail! : "Guest"
+
+        // ✅ Save booking (pending) -> visible in Admin Panel
+        let newId = bookingStore.addBooking(
+            classId: danceClass.id,
+            classTitle: danceClass.title,
+            dateTime: dateTimeString,
+            amount: danceClass.price
+        )
+
+        alertMessage =
+        """
+        Booking request sent ✅
+
+        ID: \(newId)
+        Status: PENDING
+        Student: \(studentText)
+
+        Admin will confirm or reject in Admin Panel.
+        """
+
+        showAlert = true
     }
 }
