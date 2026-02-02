@@ -31,6 +31,13 @@ struct AboutView: View {
                     Text("• Clean architecture folders")
                     Text("• REST API ready (online backend)")
                 }
+
+                Divider()
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Author").font(.headline)
+                    Text("Ghulam Abbas Wafa")
+                }
             }
             .padding()
         }

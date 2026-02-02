@@ -2,6 +2,8 @@
 
 A SwiftUI iOS app for browsing dance classes, booking sessions, and managing studio operations.
 
+Author: Ghulam Abbas Wafa
+
 ## Overview
 DanceStudio is a demo-ready mobile app focused on the full booking flow:
 - Students browse classes, filter by level/city/trainer, and book a time slot.
@@ -22,6 +24,14 @@ The app uses one **Admin** role and one **Student** role. If your teacher wants 
 - **Admin Panel**: Pending requests, request history, manage classes, trainers, time slots, and students.
 - **Auth**: Login / Register with role selection and interests.
 - **About / Contact**: App info and studio support details.
+
+## Key Features
+- Login/Register with role selection
+- Search, filters, and favorites for classes
+- Pending booking workflow with admin approval
+- Student bookings list with cancel flow
+- Admin management: classes, trainers, time slots, and students
+- Clean SwiftUI navigation and tab structure
 
 ## Demo Credentials
 - **Admin demo login**: `admin@demo.com` / `admin`
@@ -62,6 +72,18 @@ open DanceStudio.xcodeproj
 # Then press Run in Xcode
 ```
 
+## Data & Storage
+- Uses local in-memory stores and mock data for demo
+- No external backend required for basic demo flows
+- Networking layer is structured for future API integration
+
+## Architecture Notes
+- Feature-first folder structure
+- `App/` for root navigation and tabs
+- `Features/` for screen-specific UI and logic
+- `Core/` for storage, networking, and services
+- `Models/` for app data types
+
 ## Project Structure
 ```
 DanceStudio/
@@ -77,6 +99,20 @@ DanceStudio/
 2. Student picks date/time and confirms
 3. Booking is created as **PENDING**
 4. Admin reviews and confirms/rejects
+
+## Screenshots
+Add screenshots here for final submission:
+- Home
+- Class Details
+- Pick Time
+- My Bookings
+- Admin Panel
+
+## Future Improvements (Optional)
+- Real backend with authentication and persistence
+- Push notifications for booking status
+- Payments integration
+- Admin role hierarchy (Main Admin vs Studio Admin)
 
 ## License
 This project is for educational/demo use.
